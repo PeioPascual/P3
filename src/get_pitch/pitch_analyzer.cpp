@@ -63,7 +63,7 @@ namespace upc {
     /// * You can use the standard features (pot, r1norm, rmaxnorm),
     ///   or compute and use other ones.
 
-    if (rmaxnorm > 0.4){
+    if (rmaxnorm > this->rmaxnorm_threshold){
         return false;
     }
 
