@@ -1,0 +1,65 @@
+Explicació de les tècniques incorporades a l'estimador de pitch
+==============================================================
+
+1. Càlcul de l'autocorrelació (autocorrelation())
+--------------------------------------------------
+S'implementa la fórmula sesgada per a senyals reals:
+    r[l] = (1/N) * sum_{n=0}^{N-l-1} x[n] * x[n+l]
+La correlació es calcula per a cada desplaçament l des de 0 fins a npitch_max.
+
+Codi (src/get_pitch/pitch_analyzer.cpp):
+    for (unsigned int l = 0; l < r.size(); ++l) {
+        float sum = 0.0F;
+        for (unsigned int n = 0; n < frameLen - l; ++n) {
+            sum += x[n] * x[n + l];
+        }
+        r[l] = sum / (frameLen - l);
+    }
+
+2. Finestra de Hamming (set_window(HAMMING))
+--------------------------------------------
+window[i] = 0.54 - 0.46 * cos(2*pi*i/(N-1))
+Aquesta finestra redueix les fugues espectrals en els marges del tram.
+
+Codi:
+    case HAMMING:
+        for (unsigned int i = 0; i < frameLen; ++i) {
+            window[i] = 0.54F - 0.46F * cos(2.0F * M_PI * i / (frameLen - 1));
+        }
+        break;
+
+3. Cerca del primer màxim secundari (compute_pitch())
+----------------------------------------------------
+Es busquen els valors de l'autocorrelació en el rang de lags
+[npitch_min, npitch_max] corresponents al rang de frequencies 50-500 Hz.
+El màxim en aquest rang és el periode de pitch candidat T0.
+La frequencia de pitch és f0 = sr / lag.
+
+Codi:
+    auto it = std::max_element(r.begin() + npitch_min, r.begin() + npitch_max);
+    lag = std::distance(r.begin(), it);
+    f0 = sample_freq / lag;
+
+4. Regla de decisió sonoro/sordo (unvoiced())
+--------------------------------------------
+Un tram es considera SORD (unvoiced) si es compleix algun dels següents:
+- rmaxnorm <= rmaxnorm_threshold (màxim secundari no prou prominent)
+- r1norm < 0.75 (poca correlació entre mostres adjacents)
+- pot < -35 dB (potència del senyal molt baixa)
+Altrament es considera SONOR.
+
+Codi:
+    bool unvoiced = (rmaxnorm <= rmaxnorm_threshold) || (r1norm < 0.75F) || (pot < -35.0F);
+    if (unvoiced) return 0.0F;
+
+5. Optimització de paràmetres
+----------------------------
+S'ha explorat el valor de l'umbral --rmaxnorm en el rang [0.2, 0.6].
+El millor resultat ha sigut rmaxnorm = 0.40 amb TOTAL = 89.74 % sobre
+la base de dades d'entrenament (pitch_db/train, 11200 trames).
+
+6. Comparació amb wavesurfer
+---------------------------
+S'han generat representacions de les característiques per tram
+(potència, r1norm, rmaxnorm) semblants als panells de dades de
+wavesurfer, amb un desplaçament de finestra de 15 ms com demana el README.

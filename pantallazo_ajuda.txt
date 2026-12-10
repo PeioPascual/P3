@@ -1,0 +1,21 @@
+Pantallazo: missatge d'ajuda del programa get_pitch
+==================================================
+
+$ get_pitch --help
+get_pitch - Pitch Estimator 
+
+Usage:
+    get_pitch [options] <input-wav> <output-txt>
+    get_pitch (-h | --help)
+    get_pitch --version
+
+Options:
+    -m, --rmaxnorm FLOAT  Llindar per a decisió sord/sonor [default: 0.4]
+    -h, --help  Show this screen
+    --version   Show the version of the project
+
+Arguments:
+    input-wav   Wave file with the audio signal
+    output-txt  Output file: ASCII file with the result of the estimation:
+                    - One line per frame with the estimated f0
+                    - If considered unvoiced, f0 must be set to f0 = 0

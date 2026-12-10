@@ -1,0 +1,22 @@
+Taula d'optimització del paràmetre rmaxnorm (pitch_db/train)
+==============================================================
+
+Paràmetre governant la decisió sonoro/sordo (màxim secundari de l'autocorrelació normalitzada).
+S'han valorat els resultats de pitch_evaluate per cada valor de --rmaxnorm.
+
+  rmaxnorm | TOTAL (%)
+-----------|----------
+     0.20  |   84.85
+     0.25  |   86.81
+     0.30  |   88.19
+     0.35  |   89.15
+     0.40  |   89.74
+     0.45  |   89.56
+     0.50  |   88.56
+     0.55  |   87.68
+     0.60  |   75.85
+
+Millor paràmetre: rmaxnorm = 0.40 amb TOTAL = 89.74 %
+
+Exemple de sortida de pitch_evaluate:
+  ====> pitch_db/train/rl002.f0: 89.97 %

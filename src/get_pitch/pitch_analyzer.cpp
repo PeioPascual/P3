@@ -1,7 +1,7 @@
 /// @file
 
 #include <iostream>
-#include <math.h>
+#include <cmath>
 #include "pitch_analyzer.h"
 
 using namespace std;
@@ -11,8 +11,7 @@ namespace upc {
   void PitchAnalyzer::autocorrelation(const vector<float> &x, vector<float> &r) const {
 
     for (unsigned int l = 0; l < r.size(); ++l) {
-  		/// \TODO Compute the autocorrelation r[l]
-        /// \FET Autocorrelació calculada amb el següent algorisme:
+  		/// \FET Autocorrelació calculada amb el següent algorisme:
         /// - Inicialitzem autocorrelació a 0
         /// - Acumulem el producte creuat
         /// - Dividim el nombre de mostres
@@ -38,7 +37,10 @@ namespace upc {
 
     switch (win_type) {
     case HAMMING:
-      /// \TODO Implement the Hamming window
+      /// Implement the Hamming window
+      for (unsigned int i = 0; i < frameLen; ++i) {
+        window[i] = 0.54F - 0.46F * cos(2.0F * M_PI * i / (frameLen - 1));
+      }
       break;
     case RECT:
     default:
@@ -59,15 +61,31 @@ namespace upc {
   }
 
   bool PitchAnalyzer::unvoiced(float pot, float r1norm, float rmaxnorm) const {
-    /// \TODO Implement a rule to decide whether the sound is voiced or not.
+    /// \FET Implement a rule to decide whether the sound is voiced or not.
     /// * You can use the standard features (pot, r1norm, rmaxnorm),
-    ///   or compute and use other ones.
+    ///   or compute and use other ones (e.g., zero-crossing rate).
 
-    if (rmaxnorm > this->rmaxnorm_threshold){
-        return false;
+    // Rule: frame is unvoiced (silent) if the autocorrelation at the first secondary maximum
+    // is below the threshold (rmaxnorm <= rmaxnorm_threshold), indicating no clear pitch period.
+    // Additional conservative checks to avoid false positives on quiet/noisy frames.
+
+    // Primary criterion: second peak not prominent enough
+    if (rmaxnorm <= this->rmaxnorm_threshold) {
+        return true;  // unvoiced
     }
-
-    return true;
+    
+    // Secondary criterion: low local correlation (adjacent samples uncorrelated)
+    if (r1norm < 0.75F) {
+        return true;  // unvoiced
+    }
+    
+    // Tertiary criterion: very low signal power
+    if (pot < -35.0F) {
+        return true;  // unvoiced
+    }
+    
+    // Default: consider as voiced
+    return false;
   }
 
   float PitchAnalyzer::compute_pitch(vector<float> & x) const {
@@ -85,13 +103,8 @@ namespace upc {
 
     vector<float>::const_iterator iR = r.begin(), iRMax = iR;
 
-    /// \TODO 
-	/// Find the lag of the maximum value of the autocorrelation away from the origin.<br>
-	/// Choices to set the minimum value of the lag are:
-	///    - The first negative value of the autocorrelation.
-	///    - The lag corresponding to the maximum value of the pitch.
-    ///	   .
-	/// In either case, the lag should not exceed that of the minimum value of the pitch.
+    /// Find the lag of the maximum value of the autocorrelation away from the origin (first secondary maximum).
+    /// The lag range is restricted to lags corresponding to the pitch range (npitch_min to npitch_max).
 
     iRMax = max_element(iR + npitch_min, iR + npitch_max);
 
