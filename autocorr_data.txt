@@ -1,0 +1,10 @@
+Sample rate: 20000 Hz
+Frame length: 600 samples (30.0 ms)
+Frame shift: 300 samples (15.0 ms)
+Selected frame index: 39
+Start sample: 11700
+Pitch period: 151 samples (7.550 ms)
+Pitch frequency: 132.5 Hz
+rmaxnorm: 0.3573
+r1norm: 0.9247
+r[0]: 1.0000
